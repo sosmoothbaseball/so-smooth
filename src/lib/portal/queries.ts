@@ -3,6 +3,7 @@ import { ensureLessonBoard, syncCoachLessonSlots } from "@/lib/portal/availabili
 import type { CalendarMark } from "@/lib/calendar-grid";
 import { lessonBoardWindow, now } from "@/lib/portal/time";
 import { STAFF_ROLES } from "@/lib/portal/roles";
+import { staffSlugForName } from "@/lib/staff";
 
 export async function getOpenSlotsByCoach() {
   await ensureLessonBoard();
@@ -32,6 +33,7 @@ export function getLessonCoaches() {
       name: true,
       email: true,
       lessonSpec: true,
+      coachPhoto: { select: { circleType: true, updatedAt: true } },
     },
     orderBy: { name: "asc" },
   });
@@ -324,4 +326,49 @@ export async function getYearCalendarEvents(from: Date, to: Date): Promise<Calen
       price: event.price,
     })),
   ].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+}
+
+export function getPosters() {
+  return prisma.poster.findMany({
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      title: true,
+      fileName: true,
+      contentType: true,
+      size: true,
+      createdAt: true,
+      createdBy: { select: { name: true } },
+    },
+  });
+}
+
+export function getCoachPhotoMeta(coachId: string) {
+  return prisma.coachPhoto.findUnique({
+    where: { coachId },
+    select: { headerType: true, circleType: true, updatedAt: true },
+  });
+}
+
+export async function getStaffHeaderPhotos() {
+  const rows = await prisma.coachPhoto.findMany({
+    where: { NOT: { headerType: "" } },
+    select: {
+      coachId: true,
+      updatedAt: true,
+      coach: { select: { name: true, lessonSpec: { select: { slug: true } } } },
+    },
+  });
+  const bySlug = new Map<string, string>();
+  for (const row of rows) {
+    const slug = staffSlugForName(row.coach.name);
+    if (!slug || bySlug.has(slug)) continue;
+    bySlug.set(slug, `/coaches/${row.coachId}/header?v=${row.updatedAt.getTime()}`);
+  }
+  for (const row of rows) {
+    const slug = row.coach.lessonSpec?.slug;
+    if (!slug) continue;
+    bySlug.set(slug, `/coaches/${row.coachId}/header?v=${row.updatedAt.getTime()}`);
+  }
+  return bySlug;
 }

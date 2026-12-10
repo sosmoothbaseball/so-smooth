@@ -1,8 +1,17 @@
 import { requireCoach } from "@/lib/portal/auth";
-import { updateLessonSpecAction, updateProfileAction } from "@/lib/portal/actions";
+import {
+  removeCirclePhotoAction,
+  removeHeaderPhotoAction,
+  saveCirclePhotoAction,
+  saveHeaderPhotoAction,
+  updateLessonSpecAction,
+  updateProfileAction,
+} from "@/lib/portal/actions";
+import { getCoachPhotoMeta } from "@/lib/portal/queries";
 import { slugFromName, initialsFromName } from "@/lib/lessons";
 import PortalShell from "@/components/portal/PortalShell";
 import PortalPanel from "@/components/portal/PortalPanel";
+import PhotoEditor from "@/components/portal/PhotoEditor";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import Button from "@/components/ui/Button";
 import ActionForm from "@/components/portal/ActionForm";
@@ -15,6 +24,10 @@ export default async function CoachProfilePage({
 }) {
   const user = await requireCoach();
   const spec = user.lessonSpec;
+  const photo = await getCoachPhotoMeta(user.id);
+  const version = photo?.updatedAt.getTime() ?? 0;
+  const headerUrl = photo?.headerType ? `/coaches/${user.id}/header?v=${version}` : null;
+  const circleUrl = photo?.circleType ? `/coaches/${user.id}/circle?v=${version}` : null;
   const { password } = await searchParams;
   const linkedSlug =
     (spec?.slug && STAFF_COACHES.some((coach) => coach.slug === spec.slug)
@@ -110,6 +123,31 @@ export default async function CoachProfilePage({
             </SelectField>
             <Button type="submit">Save Lesson Specs</Button>
           </ActionForm>
+        </PortalPanel>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <PortalPanel
+          title="Staff Header Photo"
+          description="Shows on the staff card linked in Staff Bio. Choose a photo, drag and zoom it into the rectangle, then save. Only you can change this photo."
+        >
+          <PhotoEditor
+            kind="header"
+            currentUrl={headerUrl}
+            saveAction={saveHeaderPhotoAction}
+            removeAction={removeHeaderPhotoAction}
+          />
+        </PortalPanel>
+        <PortalPanel
+          title="Lessons Circle Photo"
+          description="Shows in the circle on your private lessons card. Choose a photo, drag and zoom it into the circle, then save. This is only for your profile."
+        >
+          <PhotoEditor
+            kind="circle"
+            currentUrl={circleUrl}
+            saveAction={saveCirclePhotoAction}
+            removeAction={removeCirclePhotoAction}
+          />
         </PortalPanel>
       </div>
     </PortalShell>

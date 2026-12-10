@@ -38,6 +38,7 @@ import { markPreorderSent, PREORDER_WAIT_MS, preorderRecentlySent } from "@/lib/
 import { isGloveColor, isGloveSize, PREORDER_PRODUCT } from "@/lib/shop/preorder";
 import { Prisma } from "@prisma/client";
 import { safeReturnPath } from "@/lib/portal/paths";
+import { PHOTO_MAX_BYTES, POSTER_MAX_BYTES, photoContentType, posterContentType, safeFileName } from "@/lib/portal/uploads";
 import { isOwnerRole, isParentRole, isStaffRole } from "@/lib/portal/roles";
 import {
   markTestimonialSent,
@@ -93,6 +94,17 @@ function refreshProfiles() {
   revalidatePath("/portal/coach/profile");
   revalidatePath("/portal/parent/profile");
   revalidatePath("/lessons");
+}
+
+function refreshPosters() {
+  revalidatePath("/");
+  revalidatePath("/portal/coach/posters");
+}
+
+function refreshCoachPhotos() {
+  revalidatePath("/staff");
+  revalidatePath("/lessons");
+  revalidatePath("/portal/coach/profile");
 }
 
 function refreshCareers() {
@@ -1229,5 +1241,98 @@ export async function deleteTestimonialAction(formData: FormData): Promise<Actio
   const result = await prisma.testimonial.deleteMany({ where: { id } });
   if (result.count === 0) return fail("That story is already gone.");
   refreshTestimonials();
+  return ok();
+}
+
+async function readUpload(formData: FormData, field: string) {
+  const file = formData.get(field);
+  if (!(file instanceof File) || file.size === 0) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return { file, bytes };
+}
+
+export async function uploadPosterAction(formData: FormData): Promise<ActionResult> {
+  const coach = await requireCoach();
+  const upload = await readUpload(formData, "file");
+  if (!upload) return fail("Choose a PDF or image to upload.");
+  if (upload.file.size > POSTER_MAX_BYTES) {
+    return fail("That file is over 4 MB. Use a smaller PDF or image.");
+  }
+  const contentType = posterContentType(upload.bytes);
+  if (!contentType) return fail("Upload a PDF or an image, like a JPG, PNG, or WEBP.");
+  const title = String(formData.get("title") || "").trim();
+  if (title.length > 80) return fail("Keep the title under 80 characters.");
+
+  await prisma.poster.create({
+    data: {
+      title,
+      fileName: safeFileName(upload.file.name),
+      contentType,
+      size: upload.bytes.byteLength,
+      data: upload.bytes,
+      createdById: coach.id,
+    },
+  });
+  refreshPosters();
+  return ok();
+}
+
+export async function deletePosterAction(formData: FormData): Promise<ActionResult> {
+  await requireCoach();
+  const id = String(formData.get("posterId") || "");
+  if (!id) return fail("That poster is already gone.");
+  const result = await prisma.poster.deleteMany({ where: { id } });
+  if (result.count === 0) return fail("That poster is already gone.");
+  refreshPosters();
+  return ok();
+}
+
+async function saveCoachPhoto(formData: FormData, kind: "header" | "circle"): Promise<ActionResult> {
+  const coach = await requireCoach();
+  const upload = await readUpload(formData, "photo");
+  if (!upload) return fail("Choose a photo, fit it, then save.");
+  if (upload.file.size > PHOTO_MAX_BYTES) return fail("That photo is too large. Try a smaller image.");
+  const contentType = photoContentType(upload.bytes);
+  if (!contentType) return fail("Use a JPG, PNG, or WEBP.");
+
+  const data =
+    kind === "header"
+      ? { headerData: upload.bytes, headerType: contentType }
+      : { circleData: upload.bytes, circleType: contentType };
+
+  await prisma.coachPhoto.upsert({
+    where: { coachId: coach.id },
+    create: { coachId: coach.id, ...data },
+    update: data,
+  });
+  refreshCoachPhotos();
+  return ok();
+}
+
+export async function saveHeaderPhotoAction(formData: FormData): Promise<ActionResult> {
+  return saveCoachPhoto(formData, "header");
+}
+
+export async function saveCirclePhotoAction(formData: FormData): Promise<ActionResult> {
+  return saveCoachPhoto(formData, "circle");
+}
+
+export async function removeHeaderPhotoAction(): Promise<ActionResult> {
+  const coach = await requireCoach();
+  await prisma.coachPhoto.updateMany({
+    where: { coachId: coach.id },
+    data: { headerData: null, headerType: "" },
+  });
+  refreshCoachPhotos();
+  return ok();
+}
+
+export async function removeCirclePhotoAction(): Promise<ActionResult> {
+  const coach = await requireCoach();
+  await prisma.coachPhoto.updateMany({
+    where: { coachId: coach.id },
+    data: { circleData: null, circleType: "" },
+  });
+  refreshCoachPhotos();
   return ok();
 }

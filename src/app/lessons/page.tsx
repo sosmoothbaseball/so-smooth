@@ -43,6 +43,9 @@ function toLessonCard(coach: Awaited<ReturnType<typeof getLessonCoaches>>[number
     price: coach.lessonSpec?.price || "$75",
     location: coach.lessonSpec?.location || "Laguna Beach",
     email: coach.email,
+    photoUrl: coach.coachPhoto?.circleType
+      ? `/coaches/${coach.id}/circle?v=${coach.coachPhoto.updatedAt.getTime()}`
+      : undefined,
   };
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
@@ -177,8 +178,21 @@ export default function CoachLessonCard({
       <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="relative flex min-h-64 items-end bg-green-800 p-6 sm:p-8">
           <div className="bg-grid absolute inset-0 opacity-25" />
-          <div className="absolute right-6 top-6 flex h-24 w-24 items-center justify-center rounded-full bg-ink text-bone ring-2 ring-yellow-500">
-            <span className="font-display text-4xl">{coach.initials}</span>
+          <div className="absolute right-6 top-6 h-24 w-24">
+            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-ink text-bone ring-2 ring-yellow-500">
+              {coach.photoUrl ? (
+                <Image
+                  src={coach.photoUrl}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="96px"
+                  className="object-cover"
+                />
+              ) : (
+                <span className="font-display text-4xl">{coach.initials}</span>
+              )}
+            </div>
           </div>
           <div className="relative">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-yellow-400">

@@ -7,6 +7,7 @@ export type LessonCoachCard = {
   price: string;
   location: string;
   email?: string;
+  photoUrl?: string;
 };
 
 export type PublicSlot = {

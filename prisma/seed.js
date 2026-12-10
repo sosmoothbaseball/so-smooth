@@ -160,6 +160,8 @@ async function main() {
     console.log("No SUPABASE_SERVICE_ROLE_KEY. Seeding Postgres only.");
   }
 
+  await prisma.poster.deleteMany();
+  await prisma.coachPhoto.deleteMany();
   await prisma.eventSignup.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.lessonSlot.deleteMany();

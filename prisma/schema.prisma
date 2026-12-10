@@ -29,6 +29,32 @@ model Profile {
   calendarEvents  CalendarEvent[]
   testimonials     Testimonial[]
   collegePrograms  CollegeProgram[]
+  coachPhoto       CoachPhoto?
+  posters          Poster[]
+}
+
+model CoachPhoto {
+  coachId    String   @id
+  coach      Profile  @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  headerData Bytes?
+  headerType String   @default("")
+  circleData Bytes?
+  circleType String   @default("")
+  updatedAt  DateTime @updatedAt
+}
+
+model Poster {
+  id          String   @id @default(cuid())
+  title       String   @default("")
+  fileName    String
+  contentType String
+  size        Int
+  data        Bytes
+  createdById String?
+  createdBy   Profile? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model WeeklyHours {

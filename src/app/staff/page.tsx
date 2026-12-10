@@ -4,6 +4,7 @@ import PageHero from "@/components/ui/PageHero";
 import { StaggerGroup, StaggerItem } from "@/components/ui/Stagger";
 import CTASection from "@/components/home/CTASection";
 import { STAFF_COACHES, type StaffCoach } from "@/lib/staff";
+import { getStaffHeaderPhotos } from "@/lib/portal/queries";
 import HashScroll from "@/components/staff/HashScroll";
 import Button from "@/components/ui/Button";
 import { InstagramIcon } from "@/components/ui/SocialIcons";
@@ -36,6 +37,7 @@ function CoachCard({ coach }: { coach: StaffCoach }) {
               alt={coach.name}
               fill
               quality={95}
+              unoptimized={coach.photo.startsWith("/coaches/")}
               sizes="(max-width: 1024px) 100vw, 40rem"
               className={`${coach.photoFit === "contain" ? "object-contain" : "object-cover"} ${coach.photoPosition ?? "object-top"}`}
             />
@@ -158,7 +160,22 @@ function CoachCard({ coach }: { coach: StaffCoach }) {
   );
 }
 
-export default function StaffPage() {
+export const dynamic = "force-dynamic";
+
+export default async function StaffPage() {
+  const headers = await getStaffHeaderPhotos();
+  const coaches = STAFF_COACHES.map((coach) => {
+    const photo = headers.get(coach.slug);
+    if (!photo) return coach;
+    return {
+      ...coach,
+      photo,
+      photoFit: "cover" as const,
+      photoAspect: "16 / 9",
+      photoPosition: "object-center",
+    };
+  });
+
   return (
     <>
       <HashScroll />
@@ -174,7 +191,7 @@ export default function StaffPage() {
       <section className="bg-bone py-20 sm:py-28">
         <div className="mx-auto max-w-7xl px-6">
           <StaggerGroup className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-2">
-            {STAFF_COACHES.map((coach) => (
+            {coaches.map((coach) => (
               <StaggerItem key={coach.name} className="h-full">
                 <CoachCard coach={coach} />
               </StaggerItem>
