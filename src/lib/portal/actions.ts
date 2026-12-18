@@ -39,6 +39,7 @@ import { isGloveColor, isGloveSize, PREORDER_PRODUCT } from "@/lib/shop/preorder
 import { Prisma } from "@prisma/client";
 import { safeReturnPath } from "@/lib/portal/paths";
 import { PHOTO_MAX_BYTES, POSTER_MAX_BYTES, photoContentType, posterContentType, safeFileName } from "@/lib/portal/uploads";
+import { notifyLessonChange } from "@/lib/portal/lesson-mail";
 import { isOwnerRole, isParentRole, isStaffRole } from "@/lib/portal/roles";
 import {
   markTestimonialSent,
@@ -481,10 +482,12 @@ export async function bookLessonAction(formData: FormData): Promise<ActionResult
   const player = user.players.find((row) => row.id === playerId);
   if (!player) return fail("Pick a player on your account.");
 
+  let booked = false;
   try {
-    await prisma.$transaction(async (tx) => {
-      await claimLessonSlot(tx, { slotId, parentId: user.id, playerId: player.id });
+    const result = await prisma.$transaction(async (tx) => {
+      return claimLessonSlot(tx, { slotId, parentId: user.id, playerId: player.id });
     });
+    booked = result === "created";
   } catch (error) {
     const code = error instanceof ClaimFailed ? error.code : "";
     if (code === "past") return fail("That time already started.");
@@ -494,6 +497,9 @@ export async function bookLessonAction(formData: FormData): Promise<ActionResult
     return fail("That time was just taken. Pick another open slot.");
   }
 
+  if (booked) {
+    await notifyLessonChange({ kind: "booked", slotId, actorEmail: user.email });
+  }
   refreshLessons();
   return ok();
 }
@@ -524,6 +530,12 @@ export async function cancelLessonBookingAction(formData: FormData): Promise<Act
       data: { status: canReopen ? "open" : stillUpcoming ? "blocked" : "closed" },
     }),
   ]);
+  await notifyLessonChange({
+    kind: "cancelled",
+    slotId: booking.slotId,
+    actorEmail: user.email,
+    reopened: canReopen,
+  });
   refreshLessons();
   return ok();
 }
