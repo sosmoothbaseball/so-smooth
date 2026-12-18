@@ -1,4 +1,5 @@
 export const POSTER_MAX_BYTES = 4 * 1024 * 1024;
+export const HOME_SLIDE_MAX_BYTES = 4 * 1024 * 1024;
 export const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
 
 const DISPLAY_IMAGES = new Set([
@@ -22,6 +23,12 @@ export function posterLabel(poster: { title: string; fileName: string }) {
   const title = poster.title.trim();
   if (title) return title;
   return poster.fileName.replace(/\.[^.]+$/, "") || "Poster";
+}
+
+export function homeSlideLabel(slide: { title: string; fileName: string }) {
+  const title = slide.title.trim();
+  if (title) return title;
+  return slide.fileName.replace(/\.[^.]+$/, "") || "Photo";
 }
 
 export function isDisplayImage(contentType: string) {

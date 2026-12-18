@@ -328,6 +328,21 @@ export async function getYearCalendarEvents(from: Date, to: Date): Promise<Calen
   ].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
 }
 
+export function getHomeSlides() {
+  return prisma.homeSlide.findMany({
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      title: true,
+      fileName: true,
+      contentType: true,
+      size: true,
+      createdAt: true,
+      createdBy: { select: { name: true } },
+    },
+  });
+}
+
 export function getPosters() {
   return prisma.poster.findMany({
     orderBy: { createdAt: "desc" },

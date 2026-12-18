@@ -38,7 +38,7 @@ import { markPreorderSent, PREORDER_WAIT_MS, preorderRecentlySent } from "@/lib/
 import { isGloveColor, isGloveSize, PREORDER_PRODUCT } from "@/lib/shop/preorder";
 import { Prisma } from "@prisma/client";
 import { safeReturnPath } from "@/lib/portal/paths";
-import { PHOTO_MAX_BYTES, POSTER_MAX_BYTES, photoContentType, posterContentType, safeFileName } from "@/lib/portal/uploads";
+import { HOME_SLIDE_MAX_BYTES, PHOTO_MAX_BYTES, POSTER_MAX_BYTES, photoContentType, posterContentType, safeFileName } from "@/lib/portal/uploads";
 import { notifyEventBooking, notifyLessonChange } from "@/lib/portal/lesson-mail";
 import { isOwnerRole, isParentRole, isStaffRole } from "@/lib/portal/roles";
 import {
@@ -100,6 +100,11 @@ function refreshProfiles() {
 function refreshPosters() {
   revalidatePath("/");
   revalidatePath("/portal/coach/posters");
+}
+
+function refreshHomeSlides() {
+  revalidatePath("/");
+  revalidatePath("/portal/coach/photos");
 }
 
 function refreshCoachPhotos() {
@@ -1306,6 +1311,42 @@ export async function deletePosterAction(formData: FormData): Promise<ActionResu
   const result = await prisma.poster.deleteMany({ where: { id } });
   if (result.count === 0) return fail("That poster is already gone.");
   refreshPosters();
+  return ok();
+}
+
+export async function uploadHomeSlideAction(formData: FormData): Promise<ActionResult> {
+  const coach = await requireCoach();
+  const upload = await readUpload(formData, "file");
+  if (!upload) return fail("Choose a photo to upload.");
+  if (upload.file.size > HOME_SLIDE_MAX_BYTES) {
+    return fail("That photo is over 4 MB. Use a smaller image.");
+  }
+  const contentType = photoContentType(upload.bytes);
+  if (!contentType) return fail("Upload a JPG, PNG, or WEBP.");
+  const title = String(formData.get("title") || "").trim();
+  if (title.length > 80) return fail("Keep the title under 80 characters.");
+
+  await prisma.homeSlide.create({
+    data: {
+      title,
+      fileName: safeFileName(upload.file.name),
+      contentType,
+      size: upload.bytes.byteLength,
+      data: upload.bytes,
+      createdById: coach.id,
+    },
+  });
+  refreshHomeSlides();
+  return ok();
+}
+
+export async function deleteHomeSlideAction(formData: FormData): Promise<ActionResult> {
+  await requireCoach();
+  const id = String(formData.get("slideId") || "");
+  if (!id) return fail("That photo is already gone.");
+  const result = await prisma.homeSlide.deleteMany({ where: { id } });
+  if (result.count === 0) return fail("That photo is already gone.");
+  refreshHomeSlides();
   return ok();
 }
 

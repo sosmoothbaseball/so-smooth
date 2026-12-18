@@ -1,6 +1,9 @@
 import { GraduationCap, Heart, Shield, Target, Users, Zap } from "lucide-react";
+import HomeSlideshow from "@/components/home/HomeSlideshow";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { StaggerGroup, StaggerItem } from "@/components/ui/Stagger";
+import { getHomeSlides } from "@/lib/portal/queries";
+import { cn } from "@/lib/utils";
 
 const FEATURES = [
   {
@@ -41,10 +44,14 @@ const FEATURES = [
   },
 ];
 
-export default function Features() {
+export default async function Features() {
+  const slides = await getHomeSlides();
+  const srcs = slides.map((slide) => `/slides/${slide.id}`);
+
   return (
-    <section className="relative bg-bone py-24 sm:py-32">
-      <div className="mx-auto max-w-7xl px-6">
+    <section className={cn("relative overflow-hidden py-24 sm:py-32", srcs.length === 0 && "bg-bone")}>
+      {srcs.length > 0 && <HomeSlideshow srcs={srcs} />}
+      <div className="relative mx-auto max-w-7xl px-6">
         <SectionHeading
           eyebrowImage={{
             src: "/brand/wordmark.jpg",
