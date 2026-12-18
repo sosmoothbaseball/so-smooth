@@ -49,20 +49,33 @@ export default async function Features() {
   const srcs = slides.map((slide) => `/slides/${slide.id}`);
 
   return (
-    <section className={cn("relative overflow-hidden py-24 sm:py-32", srcs.length === 0 && "bg-bone")}>
-      {srcs.length > 0 && <HomeSlideshow srcs={srcs} />}
-      <div className="relative mx-auto max-w-7xl px-6">
-        <SectionHeading
-          eyebrowImage={{
-            src: "/brand/wordmark.jpg",
-            alt: "So Smooth",
-            width: 1024,
-            height: 622,
-          }}
-          title="Built for Real Player Growth"
-          description="Every part of our program is designed around one goal: developing better players and better people."
-        />
+    <section className="bg-bone">
+      <div className="relative overflow-hidden">
+        {srcs.length > 0 && <HomeSlideshow srcs={srcs} />}
+        <div
+          className={cn(
+            "mx-auto max-w-7xl px-6",
+            srcs.length > 0
+              ? "absolute inset-0 flex items-center justify-center"
+              : "pt-24 pb-12 sm:pt-32 sm:pb-16",
+          )}
+        >
+          <div className="w-full">
+            <SectionHeading
+              eyebrowImage={{
+                src: "/brand/wordmark.jpg",
+                alt: "So Smooth",
+                width: 1024,
+                height: 622,
+              }}
+              title="Built for Real Player Growth"
+              description="Every part of our program is designed around one goal: developing better players and better people."
+            />
+          </div>
+        </div>
+      </div>
 
+      <div className="mx-auto max-w-7xl px-6 pb-24 sm:pb-32">
         <StaggerGroup className="mt-16 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, description }) => (
             <StaggerItem key={title}>
