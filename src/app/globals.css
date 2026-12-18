@@ -161,6 +161,28 @@ body {
   color: transparent;
 }
 
+@keyframes home-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(12%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes home-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-12%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .mask-fade-x {
   mask-image: linear-gradient(
     to right,

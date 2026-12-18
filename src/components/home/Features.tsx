@@ -54,10 +54,10 @@ export default async function Features() {
         {srcs.length > 0 && <HomeSlideshow srcs={srcs} />}
         <div
           className={cn(
-            "mx-auto max-w-7xl px-6",
+            "mx-auto max-w-7xl",
             srcs.length > 0
-              ? "absolute inset-0 flex items-center justify-center"
-              : "pt-24 pb-12 sm:pt-32 sm:pb-16",
+              ? "pointer-events-none absolute inset-0 flex items-center justify-center px-14 sm:px-20"
+              : "px-6 pt-24 pb-12 sm:pt-32 sm:pb-16",
           )}
         >
           <div className="w-full">
