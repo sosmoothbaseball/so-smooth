@@ -130,7 +130,11 @@ async function sendLessonChange(notice: LessonNotice) {
   });
 }
 
-export async function notifyEventBooking(notice: { eventId: string; playerId: string }) {
+export async function notifyEventBooking(notice: {
+  eventId: string;
+  playerId: string;
+  kind: "booked" | "cancelled";
+}) {
   try {
     await sendEventBooking(notice);
   } catch (error) {
@@ -138,7 +142,11 @@ export async function notifyEventBooking(notice: { eventId: string; playerId: st
   }
 }
 
-async function sendEventBooking(notice: { eventId: string; playerId: string }) {
+async function sendEventBooking(notice: {
+  eventId: string;
+  playerId: string;
+  kind: "booked" | "cancelled";
+}) {
   const signup = await prisma.eventSignup.findUnique({
     where: { eventId_playerId: { eventId: notice.eventId, playerId: notice.playerId } },
     include: {
@@ -160,7 +168,7 @@ async function sendEventBooking(notice: { eventId: string; playerId: string }) {
       },
     },
   });
-  if (!signup || signup.status !== "booked") return;
+  if (!signup || signup.status !== notice.kind) return;
   if (signup.event.type !== "camp" && signup.event.type !== "clinic") return;
 
   const event = signup.event;
@@ -168,7 +176,9 @@ async function sendEventBooking(notice: { eventId: string; playerId: string }) {
   const player = [signup.player.name, signup.player.ageGroup].filter(Boolean).join(" · ");
   const spotsLeft = Math.max(event.capacity - event._count.signups, 0);
   const text = [
-    `A player was booked for a ${kind.toLowerCase()}.`,
+    notice.kind === "booked"
+      ? `A player was booked for a ${kind.toLowerCase()}.`
+      : `A ${kind.toLowerCase()} booking was cancelled.`,
     "",
     line("Event", event.title),
     line("Type", kind),
@@ -189,7 +199,10 @@ async function sendEventBooking(notice: { eventId: string; playerId: string }) {
   await deliverEmail("Event", {
     to: OFFICE_EMAIL,
     replyTo: signup.parent.email,
-    subject: `${kind} booked: ${signup.player.name}`,
+    subject:
+      notice.kind === "booked"
+        ? `${kind} booked: ${signup.player.name}`
+        : `${kind} cancelled: ${signup.player.name}`,
     text,
   });
 }

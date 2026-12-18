@@ -696,7 +696,7 @@ export async function bookEventAction(formData: FormData): Promise<ActionResult>
   }
 
   if (booked) {
-    await notifyEventBooking({ eventId, playerId: player.id });
+    await notifyEventBooking({ eventId, playerId: player.id, kind: "booked" });
   }
   refreshEvents();
   return ok();
@@ -721,6 +721,11 @@ export async function cancelEventSignupAction(formData: FormData): Promise<Actio
   if (signup.event.endsAt <= now()) return fail("That event already ended.");
 
   await prisma.eventSignup.update({ where: { id: signupId }, data: { status: "cancelled" } });
+  await notifyEventBooking({
+    eventId: signup.eventId,
+    playerId: signup.playerId,
+    kind: "cancelled",
+  });
   refreshEvents();
   return ok();
 }
