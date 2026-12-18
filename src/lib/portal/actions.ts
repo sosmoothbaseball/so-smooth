@@ -39,7 +39,7 @@ import { isGloveColor, isGloveSize, PREORDER_PRODUCT } from "@/lib/shop/preorder
 import { Prisma } from "@prisma/client";
 import { safeReturnPath } from "@/lib/portal/paths";
 import { PHOTO_MAX_BYTES, POSTER_MAX_BYTES, photoContentType, posterContentType, safeFileName } from "@/lib/portal/uploads";
-import { notifyLessonChange } from "@/lib/portal/lesson-mail";
+import { notifyEventBooking, notifyLessonChange } from "@/lib/portal/lesson-mail";
 import { isOwnerRole, isParentRole, isStaffRole } from "@/lib/portal/roles";
 import {
   markTestimonialSent,
@@ -677,13 +677,15 @@ export async function bookEventAction(formData: FormData): Promise<ActionResult>
   const player = user.players.find((row) => row.id === playerId);
   if (!player) return fail("Pick a player on your account.");
 
+  let booked = false;
   try {
-    await prisma.$transaction(
+    const result = await prisma.$transaction(
       async (tx) => {
-        await claimEventSpot(tx, { eventId, parentId: user.id, playerId: player.id });
+        return claimEventSpot(tx, { eventId, parentId: user.id, playerId: player.id });
       },
       { isolationLevel: "Serializable" },
     );
+    booked = result === "created";
   } catch (error) {
     const code = error instanceof ClaimFailed ? error.code : "";
     if (code === "started") return fail("That event already started.");
@@ -693,6 +695,9 @@ export async function bookEventAction(formData: FormData): Promise<ActionResult>
     return fail("That event just filled up. Refresh and pick another if needed.");
   }
 
+  if (booked) {
+    await notifyEventBooking({ eventId, playerId: player.id });
+  }
   refreshEvents();
   return ok();
 }

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/portal/prisma";
-import { formatWhen } from "@/lib/portal/dates";
+import { eventTypeLabel, formatRange, formatWhen } from "@/lib/portal/dates";
 
 type LessonNotice = {
   kind: "booked" | "cancelled";
@@ -8,9 +8,46 @@ type LessonNotice = {
   reopened?: boolean;
 };
 
+const OFFICE_EMAIL = "sosmoothbaseball@gmail.com";
+
 function line(label: string, value: string) {
   const trimmed = value.trim();
   return trimmed ? `${label}: ${trimmed}` : "";
+}
+
+function fromAddress() {
+  return process.env.RESEND_FROM_EMAIL || "So Smooth <bookings@sosmoothbaseball.com>";
+}
+
+async function deliverEmail(
+  label: string,
+  message: { to: string; replyTo: string; subject: string; text: string },
+) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error(`${label} email skipped: RESEND_API_KEY is not set.`);
+    return;
+  }
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: fromAddress(),
+      to: [message.to],
+      reply_to: message.replyTo,
+      subject: message.subject,
+      text: message.text,
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error(`${label} email failed`, response.status, detail);
+  }
 }
 
 export async function notifyLessonChange(notice: LessonNotice) {
@@ -85,25 +122,74 @@ async function sendLessonChange(notice: LessonNotice) {
     .filter(Boolean)
     .join("\n");
 
-  const from =
-    process.env.RESEND_FROM_EMAIL || "So Smooth <bookings@sosmoothbaseball.com>";
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [coachEmail],
-      reply_to: booking.parent.email,
-      subject,
-      text,
-    }),
+  await deliverEmail("Lesson", {
+    to: coachEmail,
+    replyTo: booking.parent.email,
+    subject,
+    text,
   });
+}
 
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error("Lesson email failed", response.status, detail);
+export async function notifyEventBooking(notice: { eventId: string; playerId: string }) {
+  try {
+    await sendEventBooking(notice);
+  } catch (error) {
+    console.error("Event email failed", error);
   }
+}
+
+async function sendEventBooking(notice: { eventId: string; playerId: string }) {
+  const signup = await prisma.eventSignup.findUnique({
+    where: { eventId_playerId: { eventId: notice.eventId, playerId: notice.playerId } },
+    include: {
+      player: { select: { name: true, ageGroup: true } },
+      parent: { select: { name: true, email: true, phone: true } },
+      event: {
+        select: {
+          type: true,
+          title: true,
+          description: true,
+          location: true,
+          price: true,
+          startsAt: true,
+          endsAt: true,
+          capacity: true,
+          createdBy: { select: { name: true } },
+          _count: { select: { signups: { where: { status: "booked" } } } },
+        },
+      },
+    },
+  });
+  if (!signup || signup.status !== "booked") return;
+  if (signup.event.type !== "camp" && signup.event.type !== "clinic") return;
+
+  const event = signup.event;
+  const kind = eventTypeLabel(event.type);
+  const player = [signup.player.name, signup.player.ageGroup].filter(Boolean).join(" · ");
+  const spotsLeft = Math.max(event.capacity - event._count.signups, 0);
+  const text = [
+    `A player was booked for a ${kind.toLowerCase()}.`,
+    "",
+    line("Event", event.title),
+    line("Type", kind),
+    line("Player", player),
+    line("Parent", signup.parent.name),
+    line("Parent email", signup.parent.email),
+    line("Parent phone", signup.parent.phone),
+    line("When", formatRange(event.startsAt, event.endsAt)),
+    line("Location", event.location),
+    line("Price", event.price),
+    line("Posted by", event.createdBy.name),
+    line("Spots left", String(spotsLeft)),
+    line("Details", event.description),
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  await deliverEmail("Event", {
+    to: OFFICE_EMAIL,
+    replyTo: signup.parent.email,
+    subject: `${kind} booked: ${signup.player.name}`,
+    text,
+  });
 }
