@@ -1323,12 +1323,10 @@ export async function uploadHomeSlideAction(formData: FormData): Promise<ActionR
   }
   const contentType = photoContentType(upload.bytes);
   if (!contentType) return fail("Upload a JPG, PNG, or WEBP.");
-  const title = String(formData.get("title") || "").trim();
-  if (title.length > 80) return fail("Keep the title under 80 characters.");
 
   await prisma.homeSlide.create({
     data: {
-      title,
+      title: "",
       fileName: safeFileName(upload.file.name),
       contentType,
       size: upload.bytes.byteLength,
