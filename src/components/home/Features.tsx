@@ -52,6 +52,15 @@ export default async function Features() {
     <section className="bg-bone">
       <div className="relative overflow-hidden">
         {srcs.length > 0 && <HomeSlideshow srcs={srcs} />}
+        {srcs.length > 0 && (
+          // The file is already transparent. A blend mode paints a white box on phones.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src="/brand/wordmark-clear.png"
+            alt="So Smooth"
+            className="pointer-events-none absolute left-3 top-3 z-30 h-8 w-auto sm:left-5 sm:top-4 sm:h-10"
+          />
+        )}
         <div
           className={cn(
             "mx-auto max-w-7xl",
