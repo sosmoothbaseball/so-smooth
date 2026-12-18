@@ -62,12 +62,16 @@ export default async function Features() {
         >
           <div className="w-full">
             <SectionHeading
-              eyebrowImage={{
-                src: "/brand/wordmark.jpg",
-                alt: "So Smooth",
-                width: 1024,
-                height: 622,
-              }}
+              eyebrowImage={
+                srcs.length > 0
+                  ? undefined
+                  : {
+                      src: "/brand/wordmark.jpg",
+                      alt: "So Smooth",
+                      width: 1024,
+                      height: 622,
+                    }
+              }
               title="Built for Real Player Growth"
               description="Every part of our program is designed around one goal: developing better players and better people."
             />
