@@ -1322,7 +1322,7 @@ export async function uploadHomeSlideAction(formData: FormData): Promise<ActionR
     return fail("That photo is over 4 MB. Use a smaller image.");
   }
   const contentType = photoContentType(upload.bytes);
-  if (!contentType) return fail("Upload a JPG, PNG, or WEBP.");
+  if (!contentType) return fail("That photo could not be used. On iPhone, choose it again from your photo library.");
 
   await prisma.homeSlide.create({
     data: {

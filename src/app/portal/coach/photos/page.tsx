@@ -1,12 +1,9 @@
 import { requireCoach } from "@/lib/portal/auth";
-import { uploadHomeSlideAction } from "@/lib/portal/actions";
 import { getHomeSlides } from "@/lib/portal/queries";
 import PortalShell from "@/components/portal/PortalShell";
 import PortalPanel from "@/components/portal/PortalPanel";
 import HomeSlideRow from "@/components/portal/HomeSlideRow";
-import ActionForm from "@/components/portal/ActionForm";
-import { FileField } from "@/components/ui/FormField";
-import Button from "@/components/ui/Button";
+import SlideshowPhotoForm from "@/components/portal/SlideshowPhotoForm";
 
 export default async function CoachPhotosPage() {
   const user = await requireCoach();
@@ -17,20 +14,9 @@ export default async function CoachPhotosPage() {
       <div className="flex flex-col gap-6">
         <PortalPanel
           title="Slideshow Photo"
-          description="Any coach can add one. Photos rotate across the whole Built for Real Player Growth section on the homepage. JPG, PNG, or WEBP, up to 4 MB."
+          description="Any coach can add one, including a photo from an iPhone. It shows behind the Built for Real Player Growth heading."
         >
-          <ActionForm action={uploadHomeSlideAction} resetOnSuccess className="flex max-w-xl flex-col gap-4">
-            <FileField
-              id="file"
-              name="file"
-              label=""
-              aria-label="Slideshow Photo"
-              required
-              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-              hint="Wide photos work best. It shows up as soon as you upload it."
-            />
-            <Button type="submit">Upload Slideshow Photo</Button>
-          </ActionForm>
+          <SlideshowPhotoForm />
         </PortalPanel>
 
         <PortalPanel
