@@ -3,7 +3,6 @@ import HomeSlideshow from "@/components/home/HomeSlideshow";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { StaggerGroup, StaggerItem } from "@/components/ui/Stagger";
 import { getHomeSlides } from "@/lib/portal/queries";
-import { cn } from "@/lib/utils";
 
 const FEATURES = [
   {
@@ -61,31 +60,20 @@ export default async function Features() {
             className="pointer-events-none absolute left-3 top-3 z-30 h-8 w-auto sm:left-5 sm:top-4 sm:h-10"
           />
         )}
-        <div
-          className={cn(
-            "mx-auto max-w-7xl",
-            srcs.length > 0
-              ? "pointer-events-none absolute inset-0 flex items-center justify-center px-14 sm:px-20"
-              : "px-6 pt-24 pb-12 sm:pt-32 sm:pb-16",
-          )}
-        >
-          <div className="w-full">
+        {srcs.length === 0 && (
+          <div className="mx-auto max-w-7xl px-6 pt-24 pb-12 sm:pt-32 sm:pb-16">
             <SectionHeading
-              eyebrowImage={
-                srcs.length > 0
-                  ? undefined
-                  : {
-                      src: "/brand/wordmark.jpg",
-                      alt: "So Smooth",
-                      width: 1024,
-                      height: 622,
-                    }
-              }
+              eyebrowImage={{
+                src: "/brand/wordmark.jpg",
+                alt: "So Smooth",
+                width: 1024,
+                height: 622,
+              }}
               title="Built for Real Player Growth"
               description="Every part of our program is designed around one goal: developing better players and better people."
             />
           </div>
-        </div>
+        )}
       </div>
 
       <div className="mx-auto max-w-7xl px-6 pb-24 sm:pb-32">
