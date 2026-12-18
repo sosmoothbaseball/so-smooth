@@ -85,7 +85,8 @@ async function sendLessonChange(notice: LessonNotice) {
     .filter(Boolean)
     .join("\n");
 
-  const from = process.env.RESEND_FROM_EMAIL || "So Smooth <onboarding@resend.dev>";
+  const from =
+    process.env.RESEND_FROM_EMAIL || "So Smooth <bookings@sosmoothbaseball.com>";
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
