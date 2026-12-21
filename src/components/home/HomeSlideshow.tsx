@@ -82,7 +82,6 @@ export default function HomeSlideshow({ srcs }: { srcs: string[] }) {
           </div>
         );
       })}
-      <div className="pointer-events-none absolute inset-0 z-20 bg-bone/35" />
       {srcs.length > 1 && (
         <>
           <button
